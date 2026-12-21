@@ -1,158 +1,172 @@
 # EvoSwarm
 
-Tower defense на C# и Unity, где враги эволюционируют против твоей обороны. Вид 2.5D: объёмные модели, логика на плоской сетке.
+EvoSwarm is a tower defense game built with C# and Unity. After each wave, enemies adapt to your defenses by changing their traits and routes. The game uses 3D models on a flat grid for a 2.5D view.
 
-## Запуск
+## Getting started
 
-1. Unity Hub → New project → **Universal 3D**, версия 6000.6.7f1, имя `EvoSwarm`.
-2. Закрой Unity и скопируй папки `Assets` и `Research` из архива в папку проекта, согласившись на объединение.
-3. Открой проект. Сцена и материалы создадутся сами, откроется `Assets/EvoSwarm/Scenes/Main`. Если этого не случилось: меню **EvoSwarm → Настроить проект**.
-4. Нажми Play. Сборка в .exe: File → Build Profiles → Windows → Build.
+1. Clone this repository or download and extract the source archive.
+2. In Unity Hub, open the project folder containing `Assets`, `Packages`, and `ProjectSettings` with **Unity 6000.6.7f1**.
+3. Open `Assets/EvoSwarm/Scenes/Main.unity`. If the scene or materials are missing, run the first setup command in the **EvoSwarm** menu. The editor menu labels are in Russian.
+4. Press **Play**. To build a Windows executable, choose **File → Build Profiles → Windows → Build**.
 
-Ставь в новый проект: настройка заменяет список сцен сборки.
+To start from a fresh Unity template instead, create a **Universal 3D** project named `EvoSwarm`, close Unity, and merge the `Assets` and `Research` folders into it. Setup generates the scene and materials automatically. Use a new project for this workflow because setup replaces the build scene list.
 
-## Режимы
+## Game modes
 
-* **Играть** — 15 волн или бесконечно. В бесконечном режиме с шестой волны каждая третья особая (спешка, гиганты, орда, щедрость), башни улучшаются до 5 уровня, вожаков со временем становится больше.
-* **Против моделей** — ты и до четырёх моделей защищаете одинаковые карты. Модели не начинают волну раньше тебя, в конце общая таблица мест.
-* **Турнир моделей** — до шести моделей на 1–10 картах. Щелчок по карточке показывает игру участника. Итоги пишутся в `evoswarm_tournament.csv`.
-* **Смотреть ИИ** — играет выбранная модель и показывает ход мыслей.
+- **Play** — Defend against 15 waves or play in endless mode. Starting at wave 6, every third endless wave has a special modifier such as haste, giants, a horde, or extra rewards. Towers can reach level 5, and more leaders appear over time.
+- **Versus models** — Compete against up to four models on the same maps. Each model waits for you to start the wave. The final standings include all participants.
+- **Model tournament** — Run up to six models on 1–10 maps. Select a participant’s card to watch it play. Results are saved to `evoswarm_tournament.csv`.
+- **Watch the AI** — Watch the selected model play and inspect its decisions.
 
-Перед партией выбираются сложность, разум роя, размер карты и число переходов. Языки: русский, английский, армянский (`Scripts/View/Loc.cs`). Тема карты — луг, осень, зима или сумерки — зависит от её номера (`Scripts/View/Theme.cs`).
+Before each game, choose the difficulty, swarm strategy, map size, and number of crossings. The interface supports Russian, English, and Armenian (`Scripts/View/Loc.cs`). The map seed determines the visual theme, which can be meadow, autumn, winter, or twilight (`Scripts/View/Theme.cs`).
 
-## Разум роя
+## Swarm strategies
 
-Между волнами рой учится на результатах боя и нескольких мысленных штурмах. Чем он это делает, можно выбрать:
+Between waves, the swarm learns from the previous battle and simulates attacks against a copy of your defense. You can choose how it learns.
 
-| Разум | Алгоритм |
+| Swarm mind | Algorithm |
 |---|---|
-| Эволюция | генетический алгоритм: отбор, скрещивание, мутация |
-| Статистик | метод перекрёстной энтропии: хранит распределение генов и сдвигает его к лучшей четверти |
-| Разведчик | многорукие бандиты с выборкой Томпсона: отдельно по видам, дорогам, развитию и осторожности |
-| Стратег | имитация отжига: ищет состав волны, который сильнее всего повышает прогноз прорыва, и проверяет его боем |
+| Evolution | A genetic algorithm selects parents, combines their traits, and mutates the offspring. |
+| Statistician | The cross-entropy method shifts the distribution of genes toward the best-performing quarter of the population. |
+| Scout | Multi-armed bandits use Thompson sampling to explore enemy types, routes, trait priorities, and caution levels independently. |
+| Strategist | Simulated annealing searches for a wave composition that maximizes the predicted breakthrough rate, then tests it in simulated combat. |
 
-Бюджет здоровья, число мысленных боёв и ограничения разнообразия у всех одинаковы (`Core/SwarmMind.cs`, `Core/Evolution.cs`, `Core/Minds.cs`).
+All four strategies use the same health budget, number of simulated battles, and diversity constraints. See `Core/SwarmMind.cs`, `Core/Evolution.cs`, and `Core/Minds.cs`.
 
-## Мысли ИИ
+## AI thoughts
 
-Панель внизу показывает все десять действий с оценками и выбранное. Что значат числа, зависит от модели: у PPO это вероятность хода, у DQN ожидаемая награда, у нейроэволюции выход сети, у расчётчика прогноз прорыва после хода. На поле кружками отмечены места, куда модель поставила бы каждую башню.
+The bottom panel shows all ten actions, their scores, and the selected move. PPO reports action probabilities, DQN estimates future rewards, Neuroevolution displays network outputs, and Planner predicts the breakthrough rate after each move. Circles on the map show where the model would place each tower.
 
-Доводы считаются методом заслонения. Входы сети разбиты на 13 тем (золото, прогноз, башни, куда идёт рой и так далее). Одна тема заменяется средними значениями, и смотрим, насколько уменьшился отрыв выбранного хода от лучшего из остальных. Три самые сильные темы показываются. Это объясняет, на что опиралась сеть, но не доказывает, что ход хороший.
+The panel explains decisions using occlusion. It groups network inputs into 13 topics, including gold, the forecast, towers, and swarm routes. For each topic, the game replaces its inputs with their average values and measures how much the chosen action’s lead over the next best option shrinks. The panel shows the three most influential topics. This explains what influenced the decision without establishing whether the move was good.
 
-Кнопка «Совет» (Q) показывает то же самое для твоей партии: что сделал бы DQN на твоём месте. На скорости ×1 модель ходит медленнее, чтобы мысли можно было прочитать. Клавиша M прячет панель.
+Press **Q** for **Advice** to see what DQN would do in your game. At 1× speed, the AI pauses longer between moves so you can read the explanations. Press **M** to hide the panel.
 
-## Карта и враги
+## Maps and enemies
 
-Карты бывают трёх размеров: 15×11, 19×13 и 25×17 клеток. Карту делит река или горная гряда, перейти можно по мостам, ущельям и тоннелям. **Переходов от 2 до 5.** Размер и число переходов выбираются в меню, а если оставить «Случайно», их задаёт номер карты. Золота на большой карте дают на 45% больше, на малой на 25% меньше, чтобы сложность была близкой. Порталов два. Переход нельзя ни застроить, ни отрезать стенами: игра проверяет это при каждой постройке. Холм увеличивает дальность башни на 20%, возле порталов и базы строить нельзя. Тип преграды зависит от номера карты.
+Maps measure 15×11, 19×13, or 25×17 cells. A river or mountain ridge divides the map, with **two to five crossings** in the form of bridges, passes, and tunnels. Choose the size and crossing count in the menu or select **Random** to let the map seed determine them. The seed also determines the barrier type.
 
-| Враг | С волны | Особенность |
-|---|---|---|
-| Ползун | 1 | обычный |
-| Летун | 3 | летит над стенами и рекой, мортира его не достаёт |
-| Землекоп | 5 | проходит под стенами и башнями, но в 2,2 раза медленнее; если обойти быстрее, обходит |
-| Двойняк | 7 | после смерти распадается на двух быстрых детёнышей |
-| Лекарь | 9 | раз в секунду лечит соседей на 5% здоровья |
+Large maps provide 45% more gold and small maps 25% less to keep difficulty comparable. Each map has two portals. The game checks every construction order to prevent you from building on a crossing or cutting it off with walls. Hills increase tower range by 20%. You cannot build near the portals or the base.
 
-В тоннеле враги неуязвимы. Вид, переход и портал — гены, поэтому рой сам находит слабое место. Чтобы он не вырождался в один тип, вид кроме ползуна занимает 10–30% волны, а через один переход идёт не больше 65 / 60 / 50 / 45% врагов, если переходов 2 / 3 / 4 / 5. Когда игрок строит, рой перераспределяется заново.
+| Enemy | First wave | Behavior |
+|---|---:|---|
+| Crawler | 1 | Standard ground enemy. |
+| Flyer | 3 | Flies over walls and rivers. Mortars cannot hit it. |
+| Digger | 5 | Tunnels under walls and towers at 1/2.2 of normal speed. Takes a detour if it is faster. |
+| Splitter | 7 | Splits into two fast offspring when killed. |
+| Healer | 9 | Restores 5% of nearby enemies’ health every second. |
 
-## Управление
+Enemies are invulnerable inside tunnels. Enemy type, crossing, and portal are inherited traits, so the swarm can discover weak spots. Each unlocked special type accounts for 10–30% of a wave. With two, three, four, or five crossings, a single crossing can carry at most 65%, 60%, 50%, or 45% of the wave, respectively. The swarm redistributes whenever you build.
 
-| Клавиша | Действие |
+## Controls
+
+| Key or input | Action |
 |---|---|
-| 1–5 | выбрать башню |
-| ЛКМ / ПКМ, Esc | построить или выбрать / отмена |
-| Пробел | начать волну |
-| U, X, T | улучшить, продать, сменить цель |
-| H, P | карта опасности, дороги роя |
-| Q, M | совет ИИ, мысли ИИ |
-| WASD, колесо | камера |
+| 1–5 | Select a tower or wall |
+| Left click | Build or select |
+| Right click or Esc | Cancel |
+| Space | Start the wave |
+| U, X, T | Upgrade, sell, or change targeting |
+| H, P | Toggle the danger map or swarm routes |
+| Q, M | Ask for advice or toggle AI thoughts |
+| WASD, mouse wheel | Move or zoom the camera |
 
-## Что где лежит
+## Project structure
 
-`Assets/EvoSwarm/Scripts/Core` — игра без Unity, чистый C#:
+The game logic in [Assets/EvoSwarm/Scripts/Core](Assets/EvoSwarm/Scripts/Core) runs in plain C# independently of Unity.
 
-| Файл | Содержание |
+| File | Responsibility |
 |---|---|
-| `Pathfinder.cs` | Дейкстра, A*, двоичная куча, поиск в ширину |
-| `World.cs` | бой с фиксированным шагом 1/30 с |
-| `GameMap.cs` | генерация карты, переходы, запреты на постройку |
-| `Genome.cs` | гены врага и превращение их в характеристики |
-| `SwarmMind.cs`, `Evolution.cs`, `Minds.cs` | четыре разума роя |
-| `Thought.cs` | разбор решений модели |
-| `Features.cs`, `NeuralNet.cs` | признаки и прямой проход нейросети |
-| `GameSession.cs` | правила партии, режиссёр сложности |
-| `Agent.cs` | игрок, за которого решает нейросеть |
-| `Contenders.cs` | все модели-игроки, в том числе расчётчик |
-| `Tournament.cs` | правила турнира |
-| `Planner.cs` | выбор клетки для ботов и агента: где пройдёт больше врагов |
-| `Bot.cs` | боты на простых правилах |
-| `Defs.cs` | все числа баланса |
+| `Pathfinder.cs` | Dijkstra’s algorithm, A*, binary heap, and breadth-first search |
+| `World.cs` | Combat simulation with a fixed 1/30-second time step |
+| `GameMap.cs` | Map generation, crossings, and building restrictions |
+| `Genome.cs` | Enemy genes and their conversion into combat stats |
+| `SwarmMind.cs`, `Evolution.cs`, `Minds.cs` | Four swarm strategies |
+| `Thought.cs` | Model decision explanations |
+| `Features.cs`, `NeuralNet.cs` | Feature extraction and neural network inference |
+| `GameSession.cs` | Campaign rules and dynamic difficulty adjustment |
+| `Agent.cs` | Neural defender |
+| `Contenders.cs` | All defender models, including Planner |
+| `Tournament.cs` | Tournament rules |
+| `Planner.cs` | Placement for bots and agents based on predicted enemy traffic |
+| `Bot.cs` | Rule-based defenders |
+| `Defs.cs` | Game balance parameters |
 
-`Scripts/View` — графика, звук и интерфейс. Экраны собраны в файлах `MenuUi`, `HudUi`, `ThoughtUi`, `CupUi`, `EndUi` из деталей `UiKit`. Шрифт Rubik (лицензия OFL) лежит в `Resources/EvoSwarm/Fonts`, армянские надписи рисуются системным шрифтом. `Scripts/PostFx` — свечение и цветокоррекция URP. `Scripts/Editor` — первичная настройка проекта.
-`Research` — симулятор, обучение, данные и графики.
+[Scripts/View](Assets/EvoSwarm/Scripts/View) handles graphics, sound, and the interface. The screens in `MenuUi`, `HudUi`, `ThoughtUi`, `CupUi`, and `EndUi` use components from `UiKit`. The Rubik font and its OFL license are in `Resources/EvoSwarm/Fonts`. Armenian text uses a system font.
 
-## Математика
+[Scripts/PostFx](Assets/EvoSwarm/Scripts/PostFx) handles URP bloom and color grading. [Scripts/Editor](Assets/EvoSwarm/Scripts/Editor) handles initial setup. [Research](Research) contains the simulator, training scripts, datasets, and figures.
 
-**Поиск пути.** Вес ребра `w(u,v) = |uv| · k · (1 + 2,5 · λ · danger(v))`, где λ — осторожность врага, danger — суммарный урон башен в секунду по клетке, делённый на 40, а k = 2,2 для землекопа под постройкой и 1 в остальных случаях. Дейкстра строит поле направлений от базы и от каждого перехода, по одному на вид движения и уровень λ. Поля считаются по требованию и хранятся до следующей постройки. A* с октильной эвристикой проверяет маршрут. Вес ребра не меньше его длины, поэтому эвристика допустима. Поиск в ширину следит, чтобы все переходы оставались открытыми.
+## Mathematics
 
-**Генетический алгоритм.** Шесть генов — точка на симплексе: доли бюджета неотрицательны и в сумме дают 1. Седьмой ген — λ. Ещё три гена дискретные: вид, переход (или кратчайший путь) и портал. Приспособленность: пройденная доля пути плюс 1 за прорыв. Отбор турнирный (k = 3). Скрещивание — выпуклая комбинация непрерывных генов, дискретные берутся у случайного родителя. Мутация гауссова (σ = 0,1) с возвратом на симплекс, у дискретных генов — случайная замена. 2 лучших сохраняются, около 5% новых случайных. Между волнами рой несколько поколений штурмует копию обороны игрока.
+**Pathfinding.** The edge cost is `w(u,v) = |uv| · k · (1 + 2.5 · λ · danger(v))`. Here, λ represents enemy caution, and danger is the total tower damage per second at the cell divided by 40. The multiplier k is 2.2 for a Digger moving under a building and 1 otherwise. Dijkstra’s algorithm builds direction fields from the base and each crossing for every movement type and caution level. The game computes fields on demand and caches them until the next construction. A* verifies routes using an octile heuristic. Each edge costs at least its length, so the heuristic is admissible. Breadth-first search checks that all crossings remain open.
 
-**Нейросеть-предсказатель.** Перцептрон 23–40–20–1, tanh и сигмоида, перекрёстная энтропия, Adam. Обратное распространение написано вручную и сверено с численной производной. Выход — доля врагов, которая прорвётся. По прогнозу режиссёр подбирает силу волны.
+**Genetic algorithm.** Six genes form a point on a simplex. Their budget shares are nonnegative and sum to 1. The seventh gene is caution (λ). Three discrete genes determine enemy type, route (a specific crossing or the shortest path), and portal. Fitness equals the fraction of the route completed plus 1 for reaching the base. Tournament selection uses three candidates. Crossover takes a convex combination of continuous genes and inherits each discrete gene from a randomly chosen parent. Gaussian mutation (σ = 0.1) is followed by projection onto the simplex. Discrete mutations replace a gene at random. The two best individuals survive, and about 5% of each generation are random newcomers. Between waves, several generations attack a copy of the player’s defense.
 
-**Модели-игроки.** Состояние — 39 чисел, действий 10: четыре башни, стена, четыре улучшения, начать волну. Клетку для постройки у всех выбирает `Planner`, а не сеть — это ограничение метода. Награда: 1/15 за волну, минус потерянные жизни / 20, плюс 1 за победу. Каждая сеть училась 15 минут на одном и том же компьютере.
+**Breakthrough forecast.** A 23–40–20–1 multilayer perceptron uses tanh hidden layers, a sigmoid output, cross-entropy loss, and Adam. The handwritten backpropagation implementation was checked against numerical derivatives. The network predicts the fraction of enemies that will reach the base. The difficulty controller uses this prediction to adjust wave strength.
 
-| Модель | Как решает |
+**Defender models.** The state contains 39 values. The ten actions cover four tower types, a wall, four upgrades, and starting the wave. All models rely on the shared `Planner` class for placement, which limits what they can learn about positioning. The reward is 1/15 per wave, minus lives lost divided by 20, plus 1 for victory. Each network trained for 15 minutes on the same computer.
+
+| Model | Decision method |
 |---|---|
-| PPO | градиент политики с ограничением шага, критик, GAE. Сеть 39–64–32–10 выдаёт вероятности действий |
-| DQN | сеть той же формы оценивает будущую награду каждого действия. Двойной DQN, буфер на 250 тысяч ходов, возврат на 5 шагов |
-| Нейроэволюция | сеть 39–24–10 без градиентов: эволюционная стратегия, 20 пар возмущений весов за поколение, вес по местам, а не по наградам |
-| Расчётчик | не обучался: пробует каждое действие на копии обороны и берёт то, которое сильнее всего снижает прогноз прорыва на единицу золота |
-| Лабиринт, Баланс | простые правила с долей случайности |
-| Новичок | случайные доступные действия |
+| PPO | Clipped policy gradient with a critic and generalized advantage estimation. A 39–64–32–10 network outputs action probabilities. |
+| DQN | The same architecture estimates future rewards for each action. Double DQN uses a replay buffer of 250,000 moves and five-step returns. |
+| Neuroevolution | A gradient-free evolution strategy trains a 39–24–10 network using 20 pairs of weight perturbations per generation, weighted by rank. |
+| Planner | Tests each action on a copy of the defense and maximizes the predicted reduction in breakthroughs per unit of gold. Requires no training. |
+| Maze builder, Balanced | Simple rules with some randomness. |
+| Novice | Chooses randomly among available actions. |
 
-## Результаты
+## Results
 
-* **Гипотеза подтверждена.** При одинаковом бюджете врагов боты выиграли 61% партий против эволюционирующего роя, 80% против случайного и 93% против одинаковых врагов (800 партий на группу, одни и те же карты и боты). Критерий Мак-Немара для первых двух групп: p < 0,001.
-* **Слабый фланг.** Если 12 башен прикрывают все переходы, кроме одного, через открытый сначала идёт 43% роя, после двух поколений 79%, к концу 86% (120 карт). Это чистая эволюция, в игре сверху действует предел доли одного перехода.
-* **Нейросеть-предсказатель.** Средняя ошибка 3,9 п. п. на отложенных партиях, R² = 0,88. Линейная регрессия — 6,3 п. п., градиентный бустинг — 4,0.
-* **Модели-игроки.** Победы на 200 новых картах каждой сложности:
+**Main hypothesis.** With equal enemy budgets, bots won 61% of games against evolving enemies, 80% against random enemies, and 93% against identical enemies. Each group used the same 800 map and bot combinations. McNemar’s test comparing the first two groups gave p < 0.001.
 
-| Модель | Лёгкая | Обычная | Сложная | Среднее место |
-|---|---|---|---|---|
-| Нейроэволюция | 100% | 96,5% | 82% | 2,56 |
-| DQN | 100% | 99,5% | 92% | 2,60 |
-| Расчётчик | 99,5% | 89% | 71% | 2,83 |
-| PPO | 100% | 96% | 70% | 3,00 |
-| Лабиринт | 96,5% | 50,5% | 12,5% | 5,04 |
-| Баланс | 97% | 24,5% | 2,5% | 5,46 |
-| Новичок | 60% | 7% | 0,5% | 6,50 |
+**Open flank.** On 120 maps, 12 towers covered all but one crossing. The share of the swarm taking the open route rose from 43% initially to 79% after two generations and 86% by the end. This experiment disabled the per-crossing cap used in the game.
 
-Критерий Фридмана: p < 0,001. Критическая разность Немени 0,37 места, поэтому нейроэволюция и DQN статистически неразличимы, а отрыв обеих от PPO значим. На сложной игре чаще всех побеждает DQN. Нейроэволюция там сильнее на больших картах (88% побед против 66% на малых), расчётчик наоборот (58% против 81%).
+**Breakthrough forecast.** Mean absolute error on held-out games was 3.9 percentage points (R² = 0.88), compared with 6.3 for linear regression and 4.0 for gradient boosting.
 
-* **Разумы роя.** Модели против каждого разума на 200 общих картах, сложная игра, доля побед:
+### Defender tournament
 
-| Модель | Эволюция | Статистик | Разведчик | Стратег |
-|---|---|---|---|---|
-| DQN | 88,5% | 88% | 99,5% | 70,5% |
-| Нейроэволюция | 79% | 73,5% | 99% | 35% |
-| Расчётчик | 70% | 63% | 90% | 58,5% |
-| PPO | 73,5% | 70,5% | 95,5% | 41% |
-| Лабиринт | 19% | 16,5% | 31,5% | 11% |
+Win rates on 200 new maps per difficulty level and average rank across the tournament:
 
-Если считать это матричной игрой с нулевой суммой, у неё есть седловая точка: игроку выгодно брать DQN, рою — Стратега, цена игры 70,5% (95% интервал около ±6,5 п. п.). Все сети обучались только против Эволюции, и против Стратега нейроэволюция теряет больше половины побед, PPO почти половину, а расчётчик только шестую часть. Против простых ботов разница меньше: они выигрывают 61% партий у Эволюции, 60% у Статистика, 63% у Разведчика и 55% у Стратега (800 партий).
+| Model | Easy | Normal | Hard | Mean rank |
+|---|---:|---:|---:|---:|
+| Neuroevolution | 100% | 96.5% | 82% | 2.56 |
+| DQN | 100% | 99.5% | 92% | 2.60 |
+| Planner | 99.5% | 89% | 71% | 2.83 |
+| PPO | 100% | 96% | 70% | 3.00 |
+| Maze builder | 96.5% | 50.5% | 12.5% | 5.04 |
+| Balanced | 97% | 24.5% | 2.5% | 5.46 |
+| Novice | 60% | 7% | 0.5% | 6.50 |
 
-* **Скорость.** A* раскрывает в среднем 47 клеток против 256 у полного обхода. Прогноз сети в 80–100 раз быстрее симуляции волны.
-* **Бесконечный режим.** DQN, обученный только на кампании, доходит в медиане до 28 / 23 / 21 волны (лёгкая / обычная / сложная, по 60 партий). Прогноз сети на волнах после 15-й ошибается на 3,3–5,7 п. п., хотя таких волн при обучении не было.
+The Friedman test gave p < 0.001. With a Nemenyi critical difference of 0.37 ranks, the difference between Neuroevolution and DQN was statistically insignificant. Both significantly outperformed PPO. DQN won most often on Hard. On that difficulty, Neuroevolution performed better on large maps than on small ones (88% vs. 66%), while Planner showed the opposite pattern (58% vs. 81%).
 
-Самый опасный вид — лекарь: в больших волнах прорываются 21% лекарей против 2–6% у остальных видов (90 партий).
+### Defenders against swarm strategies
 
-Сети обучены до того, как землекоп научился проходить под башнями. Переучивать их не понадобилось: на 500 партиях с новым правилом ошибка прогноза осталась 3,7 п. п., а победы в турнире изменились не больше чем на 4 п. п. Все таблицы, кроме точности прогноза, посчитаны с новым правилом.
+Defender win rates on the same 200 maps at Hard difficulty:
 
-Ограничение: все выводы получены на ботах, а не на живых игроках. Каждая сеть обучена один раз, поэтому часть разницы между моделями может объясняться удачным запуском. Партии людей игра сохраняет в `evoswarm_log.csv` (путь печатается в консоль Unity).
+| Model | Evolution | Statistician | Scout | Strategist |
+|---|---:|---:|---:|---:|
+| DQN | 88.5% | 88% | 99.5% | 70.5% |
+| Neuroevolution | 79% | 73.5% | 99% | 35% |
+| Planner | 70% | 63% | 90% | 58.5% |
+| PPO | 73.5% | 70.5% | 95.5% | 41% |
+| Maze builder | 19% | 16.5% | 31.5% | 11% |
 
-## Повторить эксперименты
+As a zero-sum matrix game, this table has a saddle point at DQN for the defender and Strategist for the swarm. The value is 70.5%, with an approximate 95% confidence interval of ±6.5 percentage points.
 
-Нужны .NET SDK 8 и Python с numpy, pandas, scipy, scikit-learn, matplotlib. Из папки `Research`:
+All networks trained only against Evolution. Against Strategist, Neuroevolution lost more than half its wins, PPO nearly half, and Planner about one sixth. The difference was smaller for rule-based bots. Across 800 games, they won 61% against Evolution, 60% against Statistician, 63% against Scout, and 55% against Strategist.
+
+### Performance and limitations
+
+- **Speed.** A* expanded 47 cells on average, compared with 256 for a full traversal. Network inference was 80–100 times faster than simulating a wave.
+- **Endless mode.** DQN trained only on the campaign. Across 60 games per difficulty, it reached a median of 28 waves on Easy, 23 on Normal, and 21 on Hard. Beyond wave 15, forecast error ranged from 3.3 to 5.7 percentage points, even though training included no such waves.
+- **Enemy types.** Healers posed the greatest threat. In large waves, 21% of Healers reached the base, compared with 2–6% for other types across 90 games.
+
+The networks trained before Diggers could tunnel under towers. In 500 games with the new rule, forecast error remained at 3.7 percentage points, and tournament win rates changed by at most 4 percentage points. The team kept the existing weights. All tables except the forecast accuracy comparison use the new rule.
+
+All conclusions come from simulated defenders. Human players may respond differently. Each network trained once, so variation between training runs may explain some differences. The game saves human playthrough data to `evoswarm_log.csv` and prints its location in the Unity console.
+
+## Reproducing the experiments
+
+Install .NET SDK 8 and Python with NumPy, pandas, SciPy, scikit-learn, and Matplotlib. Run the following commands from the `Research` directory.
 
 ```
 dotnet build Simulator -c Release -o sim
@@ -174,8 +188,8 @@ dotnet sim/Simulator.dll endless 60
 python analyze.py
 ```
 
-Обучение моделей ограничено по времени (15 минут на каждую), поэтому на другом компьютере итоговые веса немного отличаются.
+Each model trains for 15 minutes. A different computer may produce slightly different final weights.
 
-## Свои модели
+## Custom models
 
-Положи префаб в `Assets/EvoSwarm/Resources/EvoSwarm/Models` с именем `Ballista1`…`Ballista3`, `Mortar1`, `Frost1`, `Tesla1`, `Wall1`, `Rock` или `Base` — игра возьмёт его вместо встроенной модели.
+Place a prefab in `Assets/EvoSwarm/Resources/EvoSwarm/Models` to replace the corresponding built-in model. Supported names include `Ballista1` through `Ballista3`, `Mortar1`, `Frost1`, `Tesla1`, `Wall1`, `Rock`, and `Base`.
