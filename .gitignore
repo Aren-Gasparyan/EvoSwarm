@@ -1,0 +1,36 @@
+# Local Unity state and builds
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+/ArtifactDB
+# IDE and generated project files
+.vs/
+.vscode/
+.idea/
+*.sln
+*.slnx
+/*.csproj
+*.user
+*.pidb
+*.booproj
+*.unityproj
+*.tmp
+*.log
+.DS_Store
+Thumbs.db
+# Local research environment
+/Research/Simulator/bin/
+/Research/Simulator/obj/
+/Research/sim/
+__pycache__/
+.venv/
+*.pyc
+.env
+*.pfx
+*.keystore

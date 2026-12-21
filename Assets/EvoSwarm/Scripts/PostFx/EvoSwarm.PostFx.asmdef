@@ -1,0 +1,14 @@
+{
+    "name": "EvoSwarm.PostFx",
+    "rootNamespace": "EvoSwarm.PostFx",
+    "references": [
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "autoReferenced": true,
+    "defineConstraints": ["EVOSWARM_URP"],
+    "versionDefines": [
+        { "name": "com.unity.render-pipelines.universal", "expression": "", "define": "EVOSWARM_URP" }
+    ],
+    "noEngineReferences": false
+}
