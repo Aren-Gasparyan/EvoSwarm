@@ -1,8 +1,8 @@
-"""Обучение нейросети-предсказателя: какая доля волны прорвётся через оборону.
+"""Train a neural network to predict the fraction of enemies that reach the base.
 
-Сеть и обратное распространение ошибки написаны вручную на numpy (оптимизатор Adam).
-Выборка делится по партиям, а не по строкам: волны одной партии похожи,
-и при построчном делении тест «подглядывал» бы в обучающую выборку.
+The network and backpropagation use a manual NumPy implementation (optimizer Adam).
+Split by game because waves within a game are similar,
+and splitting by row could leak information from training into the test set.
 """
 import json
 import numpy as np
@@ -37,7 +37,7 @@ class MLP:
 
     def grads(self, X, y):
         acts = self.forward(X)
-        # Перекрёстная энтропия с сигмоидой: dL/dz = p - y.
+        # Cross-entropy with sigmoid output: dL/dz = p - y.
         delta = (acts[-1] - y[:, None]) / len(X)
         gW, gb = [None] * len(self.W), [None] * len(self.W)
         for i in reversed(range(len(self.W))):
@@ -48,7 +48,7 @@ class MLP:
 
 
 def check_gradient(rng):
-    """Сверка обратного распространения с численной производной."""
+    """Check backpropagation against numerical derivatives."""
     net = MLP([5, 4, 3, 1], rng)
     X, y = rng.normal(size=(20, 5)), rng.random(20)
     params, g = net.W + net.b, net.grads(X, y)
@@ -73,7 +73,7 @@ def main():
     rng = np.random.default_rng(0)
     err = check_gradient(rng)
     assert err < 1e-6, err
-    print(f"проверка градиента: максимальная ошибка {err:.1e}")
+    print(f"Gradient check, maximum error {err:.1e}")
 
     df = pd.read_csv(HERE / "data/dataset.csv")
     names = list(df.columns[2:-1])
@@ -109,18 +109,18 @@ def main():
             if wait == 8: lr *= .4
             if wait == 18: break
     for p, q in zip(params, best_params): p[...] = q
-    print("эпох:", len(curve))
+    print("Epochs:", len(curve))
 
     lin = LinearRegression().fit(Z["train"], y["train"])
     gb = HistGradientBoostingRegressor(random_state=0).fit(Z["train"], y["train"])
-    res = {"Среднее": metrics(y["test"], np.full(len(y["test"]), y["train"].mean())),
-           "Линейная регрессия": metrics(y["test"], lin.predict(Z["test"])),
-           "Градиентный бустинг": metrics(y["test"], gb.predict(Z["test"])),
-           "Нейросеть": metrics(y["test"], net.predict(Z["test"]))}
+    res = {"Mean baseline": metrics(y["test"], np.full(len(y["test"]), y["train"].mean())),
+           "Linear regression": metrics(y["test"], lin.predict(Z["test"])),
+           "Gradient boosting": metrics(y["test"], gb.predict(Z["test"])),
+           "Neural network": metrics(y["test"], net.predict(Z["test"]))}
     for k, r in res.items(): print(f"{k:22}", {a: round(b, 4) for a, b in r.items()})
 
-    # Важность признака: насколько растёт ошибка, если его значения перемешать.
-    base = res["Нейросеть"]["MAE"]
+    # Feature importance measures the increase in error after shuffling a feature.
+    base = res["Neural network"]["MAE"]
     imp = {}
     for i, n in enumerate(names):
         Q = Z["test"].copy(); Q[:, i] = rng.permutation(Q[:, i])

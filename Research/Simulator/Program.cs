@@ -301,8 +301,8 @@ static class Program
         var sb = new StringBuilder("layout,run,gen,fitness,caution,health,speed,res_kinetic,res_fire,res_cold,res_electric,flyer,digger,splitter,healer,lane_top\n");
         var layouts = new Dictionary<string, TowerType[]>
         {
-            ["Баллисты"] = new[] { TowerType.Ballista }, ["Мортиры"] = new[] { TowerType.Mortar },
-            ["Тесла"] = new[] { TowerType.Tesla }, ["Смешанная"] = new[] { TowerType.Ballista, TowerType.Mortar, TowerType.Tesla, TowerType.Frost }
+            ["Ballistas"] = new[] { TowerType.Ballista }, ["Mortars"] = new[] { TowerType.Mortar },
+            ["Tesla"] = new[] { TowerType.Tesla }, ["Mixed"] = new[] { TowerType.Ballista, TowerType.Mortar, TowerType.Tesla, TowerType.Frost }
         };
         foreach (var l in layouts)
             for (int run = 0; run < 20; run++)
